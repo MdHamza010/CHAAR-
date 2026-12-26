@@ -1,0 +1,346 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "Admin Record",
+      "description": "Trusted administrator lookup entry for role-based access control.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "addedAt"]
+    },
+    "MenuItem": {
+      "title": "Menu Item",
+      "description": "Public cafe menu offering managed by admins and browsed by customers.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["espresso", "brew", "cold", "tea", "bakery", "kitchen"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "tastingNotes": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "priceCents": {
+          "type": "integer"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "dietaryTags": {
+          "type": "array",
+          "description": "Up to 4 short dietary tags"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "prepMinutes": {
+          "type": "integer"
+        },
+        "sortOrder": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "description",
+        "priceCents",
+        "imageUrl",
+        "dietaryTags",
+        "available",
+        "featured",
+        "prepMinutes",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CafeSettings": {
+      "title": "Cafe Settings",
+      "description": "Operational settings for hours, accepting orders, wait time, and tax rate.",
+      "type": "object",
+      "properties": {
+        "cafeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "hoursLabel": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "acceptingOrders": {
+          "type": "boolean"
+        },
+        "estimatedWaitMinutes": {
+          "type": "integer"
+        },
+        "taxRatePercent": {
+          "type": "number"
+        },
+        "announcement": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "menuSeeded": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "cafeName",
+        "tagline",
+        "hoursLabel",
+        "acceptingOrders",
+        "estimatedWaitMinutes",
+        "taxRatePercent",
+        "announcement",
+        "menuSeeded",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order ticket visible to the owning customer and cafe admins.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 14,
+          "pattern": "^MRW-[0-9]{4,8}$"
+        },
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "orderType": {
+          "type": "string",
+          "enum": ["dine_in", "takeaway"]
+        },
+        "tableNumber": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "preparing", "ready", "completed", "cancelled"]
+        },
+        "itemCount": {
+          "type": "integer"
+        },
+        "itemsPreview": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "subtotalCents": {
+          "type": "integer"
+        },
+        "taxCents": {
+          "type": "integer"
+        },
+        "totalCents": {
+          "type": "integer"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderNumber",
+        "customerId",
+        "customerName",
+        "orderType",
+        "tableNumber",
+        "status",
+        "itemCount",
+        "itemsPreview",
+        "subtotalCents",
+        "taxCents",
+        "totalCents",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderItem": {
+      "title": "Order Item",
+      "description": "Immutable line item snapshot stored in an order's items subcollection.",
+      "type": "object",
+      "properties": {
+        "menuItemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "unitPriceCents": {
+          "type": "integer"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "lineTotalCents": {
+          "type": "integer"
+        },
+        "size": {
+          "type": "string",
+          "enum": ["Regular", "Large", "Single"]
+        },
+        "milk": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "temperature": {
+          "type": "string",
+          "enum": ["Hot", "Iced", "Standard"]
+        },
+        "itemNotes": {
+          "type": "string",
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "menuItemId",
+        "name",
+        "category",
+        "unitPriceCents",
+        "quantity",
+        "lineTotalCents",
+        "size",
+        "milk",
+        "temperature",
+        "itemNotes"
+      ]
+    },
+    "OrderContact": {
+      "title": "Order Contact",
+      "description": "Isolated PII contact details belonging to an order.",
+      "type": "object",
+      "properties": {
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["customerId", "email", "phone", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator directory for RBAC verification."
+    },
+    "/menuItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Publicly readable cafe menu catalog; writable only by admins."
+    },
+    "/cafeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/CafeSettings" },
+      "description": "Public storefront configuration document (doc id: config)."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer order tickets with strict owner/admin read and tiered update rules."
+    },
+    "/orders/{orderId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/OrderItem" },
+      "description": "Line item snapshots belonging to a parent order document."
+    },
+    "/orders/{orderId}/contact/{docId}": {
+      "schema": { "$ref": "#/entities/OrderContact" },
+      "description": "Isolated customer PII contact record (doc id: info) scoped to an order."
+    }
+  }
+}

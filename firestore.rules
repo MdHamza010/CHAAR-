@@ -1,0 +1,266 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'mdhamza8886@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidDietaryTags(tags) {
+      return tags is list && tags.size() <= 4 && (
+        tags.size() == 0 || (tags[0] is string && tags[0].size() <= 40)
+      );
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'category', 'description', 'priceCents',
+        'imageUrl', 'dietaryTags', 'available', 'featured',
+        'prepMinutes', 'sortOrder', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'name', 'category', 'description', 'tastingNotes', 'priceCents',
+        'imageUrl', 'dietaryTags', 'available', 'featured',
+        'prepMinutes', 'sortOrder', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+      data.category in ['espresso', 'brew', 'cold', 'tea', 'bakery', 'kitchen'] &&
+      data.description is string && data.description.size() <= 280 &&
+      isValidOptionalString(data, 'tastingNotes', 100) &&
+      data.priceCents is int && data.priceCents >= 50 && data.priceCents <= 50000 &&
+      data.imageUrl is string && data.imageUrl.size() <= 500 &&
+      isValidDietaryTags(data.dietaryTags) &&
+      data.available is bool &&
+      data.featured is bool &&
+      data.prepMinutes is int && data.prepMinutes >= 1 && data.prepMinutes <= 60 &&
+      data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCafeSettings(data) {
+      return data.keys().hasAll([
+        'cafeName', 'tagline', 'hoursLabel', 'acceptingOrders',
+        'estimatedWaitMinutes', 'taxRatePercent', 'announcement',
+        'menuSeeded', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'cafeName', 'tagline', 'hoursLabel', 'acceptingOrders',
+        'estimatedWaitMinutes', 'taxRatePercent', 'announcement',
+        'menuSeeded', 'updatedAt'
+      ]) &&
+      data.cafeName is string && data.cafeName.size() >= 1 && data.cafeName.size() <= 80 &&
+      data.tagline is string && data.tagline.size() <= 160 &&
+      data.hoursLabel is string && data.hoursLabel.size() <= 100 &&
+      data.acceptingOrders is bool &&
+      data.estimatedWaitMinutes is int && data.estimatedWaitMinutes >= 1 && data.estimatedWaitMinutes <= 120 &&
+      (data.taxRatePercent is int || data.taxRatePercent is float) &&
+      data.taxRatePercent >= 0 && data.taxRatePercent <= 30 &&
+      data.announcement is string && data.announcement.size() <= 200 &&
+      data.menuSeeded is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+        'orderNumber', 'customerId', 'customerName', 'orderType',
+        'tableNumber', 'status', 'itemCount', 'itemsPreview',
+        'subtotalCents', 'taxCents', 'totalCents', 'notes',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'orderNumber', 'customerId', 'customerName', 'orderType',
+        'tableNumber', 'status', 'itemCount', 'itemsPreview',
+        'subtotalCents', 'taxCents', 'totalCents', 'notes',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.orderNumber is string && data.orderNumber.size() >= 8 && data.orderNumber.size() <= 14 &&
+      data.orderNumber.matches('^MRW-[0-9]{4,8}$') &&
+      isValidId(data.customerId) &&
+      data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+      data.orderType in ['dine_in', 'takeaway'] &&
+      data.tableNumber is string && data.tableNumber.size() <= 16 &&
+      data.status in ['pending', 'preparing', 'ready', 'completed', 'cancelled'] &&
+      data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 50 &&
+      data.itemsPreview is string && data.itemsPreview.size() >= 1 && data.itemsPreview.size() <= 300 &&
+      data.subtotalCents is int && data.subtotalCents >= 50 && data.subtotalCents <= 500000 &&
+      data.taxCents is int && data.taxCents >= 0 && data.taxCents <= 150000 &&
+      data.totalCents is int && data.totalCents == data.subtotalCents + data.taxCents && data.totalCents <= 650000 &&
+      data.notes is string && data.notes.size() <= 300 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidOrderItem(data) {
+      return data.keys().hasAll([
+        'menuItemId', 'name', 'category', 'unitPriceCents',
+        'quantity', 'lineTotalCents', 'size', 'milk',
+        'temperature', 'itemNotes'
+      ]) &&
+      data.keys().hasOnly([
+        'menuItemId', 'name', 'category', 'unitPriceCents',
+        'quantity', 'lineTotalCents', 'size', 'milk',
+        'temperature', 'itemNotes'
+      ]) &&
+      isValidId(data.menuItemId) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+      data.category is string && data.category.size() >= 1 && data.category.size() <= 30 &&
+      data.unitPriceCents is int && data.unitPriceCents >= 50 && data.unitPriceCents <= 50000 &&
+      data.quantity is int && data.quantity >= 1 && data.quantity <= 25 &&
+      data.lineTotalCents is int && data.lineTotalCents == data.unitPriceCents * data.quantity &&
+      data.size in ['Regular', 'Large', 'Single'] &&
+      data.milk is string && data.milk.size() <= 40 &&
+      data.temperature in ['Hot', 'Iced', 'Standard'] &&
+      data.itemNotes is string && data.itemNotes.size() <= 160;
+    }
+
+    function isValidOrderContact(data) {
+      return data.keys().hasAll(['customerId', 'email', 'phone', 'createdAt']) &&
+      data.keys().hasOnly(['customerId', 'email', 'phone', 'createdAt']) &&
+      isValidId(data.customerId) &&
+      data.email is string && data.email.size() <= 120 &&
+      data.phone is string && data.phone.size() <= 30 &&
+      data.createdAt is timestamp;
+    }
+
+    // Trusted admin lookup records (client writes forbidden)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Public cafe menu catalog (zero PII)
+    match /menuItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isVerified() && isValidId(itemId) && isValidMenuItem(incoming()) &&
+        incoming().id == itemId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerified() && isValidId(itemId) && isValidMenuItem(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'description', 'tastingNotes', 'priceCents',
+          'imageUrl', 'dietaryTags', 'available', 'featured',
+          'prepMinutes', 'sortOrder', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerified() && isValidId(itemId) && isAdmin();
+    }
+
+    // Public storefront settings (single config doc, zero PII)
+    match /cafeSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'config';
+      allow list: if false;
+      allow create: if isVerified() && isValidId(settingId) && settingId == 'config' &&
+        isValidCafeSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerified() && isValidId(settingId) && settingId == 'config' &&
+        isValidCafeSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'cafeName', 'tagline', 'hoursLabel', 'acceptingOrders',
+          'estimatedWaitMinutes', 'taxRatePercent', 'announcement',
+          'menuSeeded', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if false;
+    }
+
+    // Customer orders (owner or admin only)
+    match /orders/{orderId} {
+      allow get: if isVerified() && isValidId(orderId) &&
+        (existing().customerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() &&
+        (existing().customerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(orderId) && isValidOrder(incoming()) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(orderId) && isValidOrder(incoming()) &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().customerId == existing().customerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+          ) || (
+            existing().customerId == request.auth.uid &&
+            existing().status == 'pending' &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerified() && isValidId(orderId) && isAdmin();
+
+      // Order line items subcollection (Master Gate + Atomicity Guarantee)
+      match /items/{itemId} {
+        allow get: if isVerified() && isValidId(orderId) && isValidId(itemId) &&
+          (isAdmin() || get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid);
+        allow list: if isVerified() && isValidId(orderId) &&
+          (isAdmin() || get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid);
+        allow create: if isVerified() && isValidId(orderId) && isValidId(itemId) &&
+          isValidOrderItem(incoming()) &&
+          getAfter(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid &&
+          getAfter(/databases/$(database)/documents/orders/$(orderId)).data.status == 'pending';
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(orderId) && isValidId(itemId) && isAdmin();
+      }
+
+      // Isolated customer PII contact record
+      match /contact/{docId} {
+        allow get: if isVerified() && isValidId(orderId) && isValidId(docId) &&
+          (isAdmin() || existing().customerId == request.auth.uid);
+        allow list: if isVerified() && isValidId(orderId) &&
+          (isAdmin() || existing().customerId == request.auth.uid);
+        allow create: if isVerified() && isValidId(orderId) && isValidId(docId) &&
+          docId == 'info' &&
+          isValidOrderContact(incoming()) &&
+          incoming().customerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          getAfter(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(orderId) && isValidId(docId) && isAdmin();
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Morrow Cafe",
+  "description": "Specialty cafe digital menu with live customer ordering, customization, and real-time admin order management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
